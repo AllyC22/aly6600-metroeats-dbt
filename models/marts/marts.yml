@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "One row per version of each customer (SCD Type 2), built from snap_customers."
+    columns:
+      - name: customer_key
+        description: "Surrogate key. Must be unique and not null because fct_order_lines joins on it; a duplicate key would match one order line to two customer rows and double its net_amount in every customer, city or tier total."
+        data_tests:
+          - unique
+          - not_null
+      - name: is_current
+        description: "SCD Type 2 flag. Only Y or N are valid; any other value would break the is_current = 'Y' filter used to list current customers."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Y', 'N']
+      - name: loyalty_tier
+        description: "Must be Bronze, Silver or Gold. A misspelled tier such as 'gold' would create a fourth group and split the Gold results compared in Milestone 2 (Q3)."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold']
+
+  - name: dim_restaurants
+    description: "One row per restaurant (SCD Type 1). Duplicate restaurants 41 and 42 are removed."
+    columns:
+      - name: restaurant_key
+        description: "Surrogate key. Must be unique: Milestone 1 found duplicate restaurants 41 and 42, and a duplicate key would join every order line twice and double that restaurant's revenue and commission."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_order_lines
+    description: "One row per item line on an order."
+    columns:
+      - name: customer_key
+        description: "Foreign key to dim_customers. NULL would mean the SCD Type 2 date join found no customer version, and that line's revenue would disappear from customer reports."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: order_status
+        description: "Must be delivered or cancelled. The raw export had five spellings; revenue queries filter on order_status = 'delivered', so a leftover spelling would silently drop orders from revenue."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'cancelled']
+
+  - name: fct_orders
+    description: "One row per order, holding the tip once per order."
+    columns:
+      - name: order_id
+        description: "The grain of fct_orders. Must be unique: a duplicate order would count its tip twice, recreating the Milestone 1 double counting (11,233 dollars of tips instead of 5,831.50)."
+        data_tests:
+          - unique
+          - not_null

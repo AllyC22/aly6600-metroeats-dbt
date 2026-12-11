@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: final_project
+    description: >
+      Raw MetroEats export loaded into BigQuery in Milestone 1, with every
+      ZIP code column typed as STRING to keep leading zeros.
+    database: aly6600-data-1022
+    schema: final_project
+    tables:
+      - name: fp_orders
+        description: One row per item line on an order (5,011 rows).
+      - name: fp_customers
+        description: One row per customer (200 rows).
+      - name: fp_restaurants
+        description: One row per restaurant (42 rows, including two duplicates).
+      - name: fp_menu_items
+        description: One row per menu item (214 rows).
+      - name: fp_drivers
+        description: One row per delivery driver (30 rows).

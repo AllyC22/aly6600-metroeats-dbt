@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: >
+      One row per customer from fp_customers. Text fields are trimmed, email is
+      lowercased and loyalty_tier is title case. zip stays STRING to keep
+      leading zeros such as 02108.
+
+  - name: stg_restaurants
+    description: >
+      One row per restaurant from fp_restaurants. is_active is cast from 1/0 to
+      a boolean. Duplicate restaurants 41 and 42 are kept here and removed in
+      dim_restaurant.
+
+  - name: stg_menu_items
+    description: >
+      One row per menu item from fp_menu_items, with item_category in title case.
+
+  - name: stg_drivers
+    description: >
+      One row per delivery driver from fp_drivers.
+
+  - name: stg_orders
+    description: >
+      One row per item line in fp_orders (5,011 rows), before de-duplication.
+      order_status and payment_method are lowercased, quantity 99 is set to
+      NULL and flagged in is_quantity_invalid, and order_date and order_hour
+      are split out for the date and time dimensions.
