@@ -7,5 +7,5 @@ select
     trim(city)                     as city,
     upper(trim(state))             as state,
     commission_rate,
-    cast(is_active as bool)        as is_active      -- 1/0 becomes true/false
+    cast(is_active as bool)        as is_active      
 from {{ source('final_project', 'fp_restaurants') }}
