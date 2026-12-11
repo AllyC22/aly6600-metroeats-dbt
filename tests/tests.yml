@@ -1,0 +1,8 @@
+version: 2
+
+data_tests:
+  - name: assert_net_amount_not_negative
+    description: >-
+      A valid order line must never have negative net revenue. A negative value would mean
+      a discount was larger than the line value, which would understate revenue and commission
+      totals.
