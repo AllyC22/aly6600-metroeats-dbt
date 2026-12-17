@@ -83,7 +83,7 @@ The project runs in dbt Cloud against BigQuery and writes all models to the data
 | Intermediate | `int_orders_lines` | Joins order lines to menu prices and commission rates, and calculates gross, net and commission amounts |
 | Marts | `dim_customers`, `dim_restaurants`, `dim_menu_items`, `dim_drivers`, `dim_date`, `fct_order_lines`, `fct_orders` | Star schema served to the dashboard |
 
-
+![dbt DAG](dbt_DAG.png)
 
 ## 6. Testing strategy
 
