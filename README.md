@@ -1,6 +1,6 @@
 # MetroEats Analytics Pipeline
 
-An ELT pipeline and star schema for MetroEats, a food-delivery marketplace that connects customers, local restaurants and delivery drivers. Raw order exports are loaded into BigQuery, cleaned and modelled with dbt, tested, and served to a Tableau dashboard.
+An ELT pipeline and star schema were built for the food delivery platform MetroEats (a platform that connects customers, local restaurants and delivery riders). The raw order data is imported into BigQuery, cleaned and modelled using dbt, tested, and finally presented in the Tableau dashboard.
 
 The project was built over four milestones: data profiling and a normalized 3NF design (Milestone 1), analytical SQL on the normalized tables (Milestone 2), a dimensional model built with dbt (Milestone 3), and the dashboard and documentation (Milestone 4).
 
@@ -42,6 +42,7 @@ The model follows Kimball's four steps.
 3. **Dimensions:** customers, restaurants, menu items, drivers and date.
 4. **Facts:** quantity, unit price, gross amount, discount amount, net amount and commission amount at line level; item line count, order net amount and tip at order level.
 
+![Star schema ERD](star_schema_erd.png)
 
 | Table | Type | Grain | Keys |
 |---|---|---|---|
@@ -55,7 +56,7 @@ The model follows Kimball's four steps.
 
 `order_id` and `line_number` are degenerate dimensions: identifiers with no attributes of their own. `order_hour`, `payment_method` and `order_status` are low-cardinality attributes that are also stored in the fact tables for simplicity. The textbook design would move them into a junk dimension (see Limitations).
 
-Compared with the Milestone 1 3NF design, the star schema flattens ZIP codes into the customer and restaurant dimensions, merges orders and order items into one fact table, stores derived measures such as `net_amount`, and keeps history with surrogate keys. Revenue by cuisine and customer city needed four joins in Milestone 2 and needs two in the star schema.
+Compared to the 3NF design from the "Milestone 1" phase, the star schema "flattens" the postal code data, incorporating it into the "Customer" and "Restaurant" dimensions; it merges "Orders" and "Order Details" into a single fact table; it stores derived metrics such as `net_amount`; and it utilizes surrogate keys to preserve historical records. In Milestone 2, calculating revenue by cuisine and customer city requires four table joins, while in the star schema it only requires two.
 
 ## 4. Slowly changing dimensions
 
@@ -83,6 +84,7 @@ The project runs in dbt Cloud against BigQuery and writes all models to the data
 | Marts | `dim_customers`, `dim_restaurants`, `dim_menu_items`, `dim_drivers`, `dim_date`, `fct_order_lines`, `fct_orders` | Star schema served to the dashboard |
 
 
+
 ## 6. Testing strategy
 
 The project has 13 tests, and all pass. They cover four kinds of risk:
@@ -94,13 +96,13 @@ The project has 13 tests, and all pass. They cover four kinds of risk:
   - `assert_net_amount`: a valid order line can never have negative net revenue.
   - `assert_fct_order_lines_row_count`: `fct_order_lines` must have the same number of rows as `int_orders_lines`.
 
-The row-count test was added after instructor feedback on Milestone 3. `fct_order_lines` joins to `dim_customers` with an inner join on the order date. If a line has no matching customer version, the inner join drops it, so the `not_null` and `relationships` tests on `customer_key` can never fail, and the lost revenue would go unnoticed. The row-count test detects any line lost this way.
+The row-count test was added after instructor feedback on Milestone 3. `fct_order_lines` joins to `dim_customers` with an inner join on the order date. If a line has no matching customer version, the inner join drops it, so the `not_null` and `relations` tests on `customer_key` can never fail, and the lost revenue would go unnoticed.
 
-
+![dbt test results](dbt_test_results.png)
 
 ## 7. Dashboard
 
-The dashboard is built in Tableau Desktop (Free Edition) with a live connection to the `dbt_acai` dataset. It uses only the star schema: `fct_order_lines` related to the five dimensions on their surrogate keys, with many-to-one cardinality. All views count delivered orders with valid quantities only.
+The dashboard is built in Tableau with a live connection to the `dbt_acai` dataset. It uses only the star schema: `fct_order_lines` related to the five dimensions on their surrogate keys, with many-to-one cardinality. All views count delivered orders with valid quantities only.
 
 | View | Business question | Content |
 |---|---|---|
@@ -113,6 +115,7 @@ Two interactive filters, **Cuisine** (`dim_restaurants`) and **City** (`dim_cust
 
 **Key insight.** The loyalty programme does not change behaviour. Gold customers place slightly fewer orders than Bronze customers (11.2 against 11.6 per customer), and average order value differs by only about $2 between tiers. The SQL analysis agrees: Gold customers wait longest between orders (32.8 days on average, against 30.1 for Bronze and 31.0 for Silver).
 
+![Dashboard](metroeats_dashboard.png)
 
 ## 8. Assumptions and limitations
 
@@ -142,6 +145,7 @@ Two interactive filters, **Cuisine** (`dim_restaurants`) and **City** (`dim_cust
 3. **Connect dbt.**
    - In **dbt Cloud**, create a project, connect it to this repository, and set up a BigQuery connection with your service account key. Set your development dataset to your own name (this project used `dbt_acai`).
    - In **dbt Core**, create a `profiles.yml` entry for BigQuery that points to your project and dataset.
+   - Never commit the service account JSON key
 4. **Update the project ID.** If your Google Cloud project is not `aly6600-data-1022`, change the `database:` value in the sources file in `models/staging` to your project ID.
 5. **Build and test.**
    ```
