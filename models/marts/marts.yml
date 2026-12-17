@@ -35,13 +35,14 @@ models:
     description: "One row per item line on an order."
     columns:
       - name: customer_key
-        description: "Foreign key to dim_customers. NULL would mean the SCD Type 2 date join found no customer version, and that line's revenue would disappear from customer reports."
+        description: "Surrogate key of the customer version current on the order date. Lines with no matching version are dropped by the inner join; the row-count test (assert_fct_order_lines_row_count) detects this."
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_customers')
                 field: customer_key
+  
       - name: order_status
         description: "Must be delivered or cancelled. The raw export had five spellings; revenue queries filter on order_status = 'delivered', so a leftover spelling would silently drop orders from revenue."
         data_tests:
