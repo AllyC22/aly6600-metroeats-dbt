@@ -80,8 +80,8 @@ The project runs in dbt Cloud against BigQuery and writes all models to the data
 | Sources | `final_project.fp_*` | Raw export |
 | Staging | `stg_customers`, `stg_restaurants`, `stg_menu_items`, `stg_drivers`, `stg_orders` | Rename columns, cast types, standardize status, flag invalid values |
 | Snapshot | `snap_customers` | Type 2 history for customers |
-| Intermediate | `int_orders_lines` | Joins order lines to menu prices and commission rates, and calculates gross, net and commission amounts |
-| Marts | `dim_customers`, `dim_restaurants`, `dim_menu_items`, `dim_drivers`, `dim_date`, `fct_order_lines`, `fct_orders` | Star schema served to the dashboard |
+| Intermediate | `int_orders_lines` | Removes exact duplicate rows and assigns `line_number` within each order |
+| Marts | `dim_customers`, `dim_restaurants`, `dim_menu_items`, `dim_drivers`, `dim_date`, `fct_order_lines`, `fct_orders` | Star schema served to the dashboard; `fct_order_lines` calculates gross, net and commission amounts, using `commission_rate` from `dim_restaurants` |
 
 ![dbt DAG](dbt_DAG.png)
 
@@ -126,6 +126,7 @@ Two interactive filters, **Cuisine** (`dim_restaurants`) and **City** (`dim_cust
 - **`dim_date` covers order dates only.** A full calendar table would also include days with no orders.
 - **February 2025 is incomplete.** The data ends on 4 February 2025, so trend analysis stops at January 2025.
 - **Invalid quantities are excluded.** Lines with the invalid quantity 99 have NULL amounts and are filtered out of revenue figures.
+- **Orders before 2024-01-01 would be lost.** An order dated before 2024-01-01 would match no customer version and be dropped by the inner join in `fct_order_lines`; `assert_fct_order_lines_row_count` would catch this.
 
 ## 9. Setup
 
